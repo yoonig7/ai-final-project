@@ -11,7 +11,7 @@
 
 
 import csv
-
+import sys
 import config
 
 
@@ -81,6 +81,42 @@ def 분류별_집계(남김):
     return 합계, 건수, 최대
 
 
+
+
+def 과목_찾기(남김, 검색어, 단위):
+    """특정 과목의 기록 목록과 합계 시간을 출력한다."""
+    대상 = 표준화_분류(검색어)
+    찾은_기록 = [(날짜, 분류, 값) for 날짜, 분류, 값 in 남김 if 분류 == 대상]
+
+    print()
+    print("=== [%s] 검색 결과 ===" % 대상)
+    if not 찾은_기록:
+        print("'%s' 과목의 기록이 없습니다." % 대상)
+        return
+
+    for 날짜, _, 값 in 찾은_기록:
+        print("  %s : %d %s" % (날짜, 값, 단위))
+
+    총시간 = sum(값 for _, _, 값 in 찾은_기록)
+    print("총 %d건 / 합계: %s %s" % (len(찾은_기록), format(총시간, ","), 단위))
+
+
+
+
+
+def 결과_내보내기(남김, 경로="분석결과.csv"):
+    """분류별 합계를 새 CSV 파일로 저장한다."""
+    합계, _, _ = 분류별_집계(남김)
+    with open(경로, "w", encoding="utf-8-sig", newline="") as f:
+        쓰기 = csv.writer(f)
+        쓰기.writerow(["과목", "합계(분)"])
+        for 분류, 값 in sorted(합계.items(), key=lambda x: -x[1]):
+            쓰기.writerow([분류, 값])
+    print("\n결과 저장 완료: %s" % 경로)
+
+
+
+
 def 분석하고_출력하기(남김, 설정):
     """분류별 합계 · 건수 · 최댓값과 전체 평균을 화면에 찍는다."""
     단위 = 설정["단위"]
@@ -112,7 +148,10 @@ def 분석하고_출력하기(남김, 설정):
 
 
 def main():
-    설정 = config.설정()
+    이름 = sys.argv[1] if len(sys.argv) >= 2 else config.사용할_도메인
+    검색과목 = sys.argv[2] if len(sys.argv) >= 3 else None
+
+    설정 = config.설정(이름)
     print("=== %s 분석 ===" % 설정["이름"])
 
     행들 = 읽기(설정["파일"])
@@ -125,6 +164,10 @@ def main():
         " · ".join("%s %d" % (k, v) for k, v in 버림.items())))
 
     분석하고_출력하기(남김, 설정)
+    결과_내보내기(남김)
+
+    if 검색과목:
+        과목_찾기(남김, 검색과목, 설정["단위"])
 
 
 if __name__ == "__main__":

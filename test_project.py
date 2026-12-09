@@ -1,5 +1,5 @@
 from config import 설정
-from main import 정제
+from main import 정제, 과목_찾기, 결과_내보내기
 
 
 def 공부기록(과목, 시간):
@@ -35,3 +35,41 @@ def test_영문_별칭도_같은_과목으로_묶이고_합계가_유지된다()
     남김, _ = 정제(행들, 설정())
     assert [과목 for _, 과목, _ in 남김] == ["수학", "수학", "수학"]
     assert sum(시간 for _, _, 시간 in 남김) == 120
+
+
+
+
+
+# feat 테스트 코드
+
+def test_과목_찾기는_검색한_과목의_기록만_출력한다(capsys):
+    남김 = [
+        ("2026-03-02", "영어", 60),
+        ("2026-03-03", "수학", 90),
+        ("2026-03-04", "영어", 120),
+    ]
+
+    과목_찾기(남김, "English", "분")
+
+    출력 = capsys.readouterr().out
+    assert "총 2건" in 출력
+    assert "합계: 180 분" in 출력
+    assert "수학" not in 출력
+
+
+def test_분석결과를_CSV파일로_저장한다(tmp_path):
+    남김 = [
+        ("2026-03-02", "영어", 60),
+        ("2026-03-03", "수학", 90),
+        ("2026-03-04", "영어", 120),
+    ]
+
+    파일경로 = tmp_path / "분석결과.csv"
+    결과_내보내기(남김, 파일경로)
+
+    with open(파일경로, encoding="utf-8-sig") as f:
+        내용 = f.read()
+
+    assert "과목,합계(분)" in 내용
+    assert "영어,180" in 내용
+    assert "수학,90" in 내용
